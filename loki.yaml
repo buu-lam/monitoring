@@ -1,0 +1,40 @@
+# Loki 3.x mono-processus, stockage local (volume loki-data).
+# Les logs arrivent du collecteur OTel en OTLP natif (http://loki:3100/otlp).
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+
+common:
+  path_prefix: /loki
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+
+schema_config:
+  configs:
+    - from: "2024-01-01"
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  # Requis pour l'ingestion OTLP : trace_id/span_id deviennent des métadonnées structurées.
+  allow_structured_metadata: true
+  retention_period: 72h
+
+compactor:
+  working_directory: /loki/compactor
+  retention_enabled: true
+  delete_request_store: filesystem
+
+analytics:
+  reporting_enabled: false

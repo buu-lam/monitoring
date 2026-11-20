@@ -1,0 +1,15 @@
+apiVersion: 1
+
+# Dashboards versionnés dans grafana/provisioning/dashboards/json (lecture seule dans Grafana :
+# pour modifier, exporter le JSON depuis l'UI et remplacer le fichier).
+providers:
+  - name: monitoring
+    orgId: 1
+    folder: Applications
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /etc/grafana/provisioning/dashboards/json
+      foldersFromFilesStructure: false

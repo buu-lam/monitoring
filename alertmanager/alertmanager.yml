@@ -1,0 +1,44 @@
+# Alertmanager partagé (toutes les applis) : e-mails vers Mailpit, Slack en plus pour les alertes critiques.
+# L'URL du webhook Slack est lue depuis /alertmanager/slack_webhook_url, écrit au démarrage
+# du conteneur à partir de SLACK_WEBHOOK_URL (monitoring/.env, non versionné).
+global:
+  smtp_smarthost: mailpit:1025
+  smtp_from: alertmanager@monitoring.local
+  smtp_require_tls: false
+  resolve_timeout: 5m
+
+route:
+  receiver: mail
+  group_by: [alertname, service]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="critical"]
+      receiver: slack-et-mail
+      group_wait: 10s
+      repeat_interval: 1h
+    - matchers: [severity="warning"]
+      receiver: mail
+
+receivers:
+  - name: mail
+    email_configs:
+      - to: alertes@monitoring.local
+        send_resolved: true
+  - name: slack-et-mail
+    email_configs:
+      - to: alertes@monitoring.local
+        send_resolved: true
+    slack_configs:
+      - api_url_file: /alertmanager/slack_webhook_url
+        channel: "#alertes"
+        send_resolved: true
+        title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}{{ "\n" }}{{ .Annotations.description }}{{ "\n" }}{{ end }}'
+
+inhibit_rules:
+  # Une alerte critique masque l'alerte warning de même nom et même service.
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: [alertname, service]
